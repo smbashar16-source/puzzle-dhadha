@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ধাঁধা সমাধান গেম</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Noto+Sans+Bengali:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #3f51b5; /* Indigo */
+            --primary-dark: #303f9f;
+            --accent-color: #ff4081; /* Pink */
+            --background-light: #e8eaf6; /* Light Indigo */
+            --background-dark: #c5cae9; /* Darker Light Indigo */
+            --text-color-dark: #263238; /* Dark Grey */
+            --text-color-light: #ffffff;
+            --card-background: #ffffff;
+            --border-color: #c5cae9;
+            --success-color: #4caf50;
+            --error-color: #f44336;
+            --warning-color: #ff9800;
+        }
+
+        body {
+            font-family: 'Noto Sans Bengali', 'Roboto', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--background-light) 0%, var(--background-dark) 100%);
+            margin: 0;
+            color: var(--text-color-dark);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Loading Screen Style */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--primary-color);
+            color: var(--text-color-light);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: opacity 1s ease-in-out;
+            z-index: 1000;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        #developer-info {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            font-size: 1.1em;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 400;
+        }
+
+        /* Circular Loading Bar */
+        .loader {
+            width: 80px;
+            height: 80px;
+            border: 6px solid rgba(255, 255, 255, 0.3);
+            border-top: 6px solid var(--text-color-light);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+            margin-bottom: 25px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Game Container & Other Screens Style */
+        .game-container, #endgame-screen, #game-over-screen {
+            background-color: var(--card-background);
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            width: 100%;
+            max-width: 550px;
+            border: 1px solid var(--border-color);
+            display: none; /* Initially hidden */
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            font-size: 2.2em;
+            color: var(--primary-dark);
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        #level-display {
+            font-size: 1.6em;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-weight: 700;
+            animation: slideInFromTop 0.6s ease-out forwards;
+        }
+
+        #question-area {
+            font-size: 1.4em;
+            color: var(--text-color-dark);
+            margin-bottom: 25px;
+            padding: 20px;
+            background-color: var(--background-light);
+            border-radius: 10px;
+            line-height: 1.6;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+            animation: scaleIn 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option-button {
+            padding: 14px;
+            font-size: 1.1em;
+            color: var(--text-color-dark);
+            background-color: #f0f4c3; /* Light Greenish Yellow */
+            border: 2px solid #cddc39; /* Lime */
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            animation: slideInFromRight 0.5s ease-out forwards;
+        }
+
+        .option-button:hover {
+            background-color: #e6ee9c; /* Lighter Greenish Yellow */
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.12);
+        }
+
+        .option-button.correct {
+            background-color: var(--success-color);
+            color: var(--text-color-light);
+            border-color: var(--success-color);
+            transform: scale(1.02);
+            animation: bounceIn 0.5s ease-out;
+        }
+
+        .option-button.incorrect {
+            background-color: var(--error-color);
+            color: var(--text-color-light);
+            border-color: var(--error-color);
+            animation: shake 0.4s;
+        }
+
+        .game-button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            color: var(--text-color-light);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+            margin-top: 15px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        .game-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        #hint-button {
+            background-color: var(--warning-color);
+            color: var(--text-color-dark);
+            margin-right: 10px;
+        }
+
+        #hint-button:hover {
+            background-color: #fb8c00; /* Darker Orange */
+        }
+
+        #next-level-button {
+            background-color: var(--success-color);
+            display: none;
+        }
+
+        #next-level-button:hover {
+            background-color: #388e3c; /* Darker Green */
+        }
+
+        #message-area {
+            font-size: 1.1em;
+            min-height: 25px;
+            color: var(--error-color);
+            margin-bottom: 15px;
+            font-weight: 700;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        #star-rating {
+            font-size: 2.2em;
+            color: gold;
+            margin-top: 15px;
+            min-height: 35px;
+            letter-spacing: 2px;
+            animation: pulse 1s infinite alternate;
+        }
+
+        #endgame-screen, #game-over-screen {
+            background-color: var(--card-background);
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            width: 100%;
+            max-width: 550px;
+            border: 1px solid var(--border-color);
+            display: none; /* Initially hidden */
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        #endgame-screen p, #game-over-screen p {
+            font-size: 1.2em;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        
+        .history-list {
+            list-style: none;
+            padding: 0;
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: left;
+            background-color: #fcfcfc;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+            animation: slideInFromBottom 0.8s ease-out forwards;
+        }
+
+        .history-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.05em;
+            color: var(--text-color-dark);
+            transition: background-color 0.3s ease;
+        }
+        .history-item:hover {
+            background-color: #f1f1f1;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .history-item span:first-child {
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        .history-item span:last-child {
+            font-weight: 400;
+            color: var(--text-color-dark);
+        }
+        
+        #game-over-restart-button, #restart-button {
+            background-color: var(--accent-color) !important;
+            font-size: 1.3em !important;
+            padding: 15px 35px !important;
+            margin-top: 30px !important;
+            border-radius: 10px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+        #game-over-restart-button:hover, #restart-button:hover {
+            background-color: #e91e63 !important; /* Darker Pink */
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        /* --- New Animations --- */
+        @keyframes slideInFromTop {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes slideInFromRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes bounceIn {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        @keyframes slideInFromBottom {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Banner Ad Containers */
+        .banner-ad-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 5px 0;
+            z-index: 999;
+        }
+        
+        #top-banner-ad {
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        
+        #bottom-banner-ad {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+<!-- Top Banner Ad Container -->
+<div id="top-banner-ad" class="banner-ad-container">
+    <!-- Adsterra Top Banner Ad -->
+    <script type="text/javascript">
+        atOptions = {
+            'key' : '99800bf1f9a523b0bf67280d93a2be78',
+            'format' : 'iframe',
+            'height' : 50,
+            'width' : 320,
+            'params' : {}
+        };
+    </script>
+    <script type="text/javascript" src="//www.highperformanceformat.com/99800bf1f9a523b0bf67280d93a2be78/invoke.js"></script>
+</div>
+
+<div id="loading-screen">
+    <div class="loader"></div>
+    <div id="developer-info">Developer by S.M.Bashar</div>
+</div>
+
+<div class="game-container" id="game-container">
+    <h2 id="level-display"></h2>
+    <p id="question-area"></p>
+    <div class="options-container" id="options-container"></div>
+    <div class="button-group">
+        <button class="game-button" id="hint-button">ইঙ্গিত</button>
+        <button class="game-button" id="next-level-button">পরবর্তী লেভেল</button>
+    </div>
+    <p id="message-area"></p>
+    <div id="star-rating"></div>
+</div>
+
+<div id="endgame-screen">
+    <h2>অভিনন্দন! 🎉</h2>
+    <p id="endgame-message"></p>
+    <button class="game-button" id="restart-button">গেমটি আবার শুরু করুন</button>
+</div>
+
+<div id="game-over-screen">
+    <h2>গেম ওভার! </h2>
+    <p>আপনি ২ বার ভুল উত্তর দিয়েছেন।</p>
+    <h3>আপনার খেলার ইতিহাস:</h3>
+    <ul class="history-list" id="history-list"></ul>
+    <button class="game-button" id="game-over-restart-button">পুনরায় শুরু করুন</button>
+</div>
+
+<!-- Bottom Banner Ad Container -->
+<div id="bottom-banner-ad" class="banner-ad-container">
+    <!-- Adsterra Bottom Banner Ad -->
+    <script type="text/javascript">
+        atOptions = {
+            'key' : '99800bf1f9a523b0bf67280d93a2be78',
+            'format' : 'iframe',
+            'height' : 50,
+            'width' : 320,
+            'params' : {}
+        };
+    </script>
+    <script type="text/javascript" src="//www.highperformanceformat.com/99800bf1f9a523b0bf67280d93a2be78/invoke.js"></script>
+</div>
+
+<script>
+    const baseQuestions = [
+        {
+            question: "আমি আকাশে উড়ি, কিন্তু আমার ডানা নেই। আমি সবার জন্য খাবার নিয়ে আসি। আমি কে?",
+            options: ["বিমান", "পাখি", "পতঙ্গ"],
+            correctAnswer: "বিমান",
+            hint: "আমি খুবই লম্বা আর আমার পেটে অনেক কিছু থাকে।"
+        },
+        {
+            question: "আমার অনেক চোখ আছে, কিন্তু আমি দেখতে পাই না। আমাকে রান্না করে খাওয়া হয়। আমি কে?",
+            options: ["আলু", "আনারস", "মাছ"],
+            correctAnswer: "আলু",
+            hint: "আমি মাটির নিচে জন্মাই।"
+        },
+        {
+            question: "আমি সাদা কাপড় পরি, কিন্তু আমি ডাক্তার নই। আমাকে দেখলে অনেকে ভয় পায়, কিন্তু আমি কাউকে আঘাত করি না। আমি কে?",
+            options: ["ভূত", "খরগোশ", "ভেড়া"],
+            correctAnswer: "ভূত",
+            hint: "আমাকে শুধু গল্পে এবং মুভিতে দেখা যায়।"
+        },
+        {
+            question: "আমি যত বেশি গরম হই, তত বেশি ঠাণ্ডা করি। আমি কে?",
+            options: ["বরফ", "ফ্রিজ", "জল"],
+            correctAnswer: "বরফ",
+            hint: "আমাকে পানিতে জমাট বাঁধিয়ে তৈরি করা হয়।"
+        },
+        {
+            question: "আমি যত বেশি খাই, তত বেশি ক্ষুধার্ত হই। আমি কে?",
+            options: ["আগুন", "মানুষ", "ড্রাগন"],
+            correctAnswer: "আগুন",
+            hint: "আমি তাপ ও আলো দিই।"
+        },
+        {
+            question: "আমি ভেঙে গেলে আরও ভালো কাজ করি। আমি কে?",
+            options: ["ডিম", "আয়না", "কাঁচ"],
+            correctAnswer: "ডিম",
+            hint: "আমাকে অমলেট বা সিদ্ধ করে খাওয়া হয়।"
+        },
+        {
+            question: "আমার কোন শরীর নেই, কিন্তু আমি শব্দ করতে পারি। আমি কে?",
+            options: ["প্রতিধ্বনি", "বাতাস", "রেডিও"],
+            correctAnswer: "প্রতিধ্বনি",
+            hint: "আমি पাহাড় বা বিল্ডিং থেকে ফিরে আসি।"
+        },
+        {
+            question: "আমি সব সময় হাঁটতে থাকি, কিন্তু আমার কোন পা নেই। আমি কে?",
+            options: ["ঘড়ি", "নদী", "রাস্তা"],
+            correctAnswer: "নদী",
+            hint: "আমার তীরে অনেক শহর গড়ে ওঠে।"
+        },
+        {
+            question: "আমার একটি জিভ আছে, কিন্তু আমি কথা বলতে পারি না। আমি কে?",
+            options: ["জুতো", "ক্যান্ডেল", "বেলুন"],
+            correctAnswer: "জুতো",
+            hint: "আমি তোমার পায়ে থাকি।"
+        },
+        {
+            question: "আমি যখন ছোট হই, তখন লম্বা হই। আর যখন বড় হই, তখন ছোট হই। আমি কে?",
+            options: ["মোমবাতি", "লাঠি", "শিশু"],
+            correctAnswer: "মোমবাতি",
+            hint: "আমি অন্ধকার দূর করি।"
+        },
+        {
+            question: "আমার দাঁত আছে, কিন্তু আমি খাই না। আমি কে?",
+            options: ["চিরুনি", "কাঁটাচামচ", "আরি"],
+            correctAnswer: "চিরুনি",
+            hint: "আমি চুল সাজাই।"
+        },
+        {
+            question: "আমি সব সময় ভিজা, কিন্তু আমি পানি নই। আমি কে?",
+            options: ["জিহ্বা", "স্পঞ্জ", "বাদাম"],
+            correctAnswer: "জিহ্বা",
+            hint: "আমি মুখের ভিতরে থাকি।"
+        },
+        {
+            question: "আমি সারা দিন ভ্রমণ করি, কিন্তু কোন স্থান পরিবর্তন করি না। আমি কে?",
+            options: ["সূর্য", "চাঁদ", "ঘড়ি"],
+            correctAnswer: "সূর্য",
+            hint: "আমার আলোয় পৃথিবী আলোকিত হয়।"
+        },
+        {
+            question: "আমার একটি মাথা আছে, কিন্তু আমার কোন শরীর নেই। আমি কে?",
+            options: ["ম্যাচবক্স", "কলম", "বই"],
+            correctAnswer: "ম্যাচবক্স",
+            hint: "আমি আগুন জ্বালাই।"
+        },
+        {
+            question: "আমার কোন পা নেই, কিন্তু আমি দৌড়তে পারি। আমি কে?",
+            options: ["বাতাস", "নদী", "পানি"],
+            correctAnswer: "বাতাস",
+            hint: "আমি প্রকৃতিতে সব জায়গায় আছি।"
+        },
+        {
+            question: "আমি সারা রাত জেগে থাকি। আমি কে?",
+            options: ["উল্লুক", "ইঁদুর", "পেঁচা"],
+            correctAnswer: "পেঁচা",
+            hint: "আমি সাধারণত গাছের উপর থাকি।"
+        },
+        {
+            question: "আমার কোন হাত নেই, কিন্তু আমি লিখতে পারি। আমি কে?",
+            options: ["কলম", "পেন্সিল", "কাগজ"],
+            correctAnswer: "কলম",
+            hint: "আমি ছাত্রছাত্রীদের প্রিয়।"
+        },
+        {
+            question: "আমার কোন পা নেই, কিন্তু আমি দাঁড়াতে পারি। আমি কে?",
+            options: ["একটি ঘাস", "একটি গাছ", "একটি বই"],
+            correctAnswer: "একটি গাছ",
+            hint: "আমি মাটি থেকে জন্মাই।"
+        },
+        {
+            question: "আমি কোন খাবার খাই না, কিন্তু সব খাবার আমাকে পছন্দ করে। আমি কে?",
+            options: ["নুন", "চিনি", "তেল"],
+            correctAnswer: "নুন",
+            hint: "আমি খাবারের স্বাদ বাড়াই।"
+        },
+        {
+            question: "আমি একা হাঁটি, কিন্তু আমার সাথে হাজার হাজার মানুষ থাকে। আমি কে?",
+            options: ["রাস্তা", "নদী", "বিমান"],
+            correctAnswer: "রাস্তা",
+            hint: "আমার উপরে অনেক গাড়ি চলে।"
+        }
+    ];
+
+    const totalLevels = 1000;
+    const maxAttempts = 2; // Maximum wrong attempts before game over
+
+    let questions = [];
+    let currentLevelIndex = 0;
+    let attempts = 0;
+    let hintUsed = false;
+    let lockButtons = false;
+    let gameHistory = {}; 
+
+    const gameContainer = document.getElementById('game-container');
+    const loadingScreen = document.getElementById('loading-screen');
+    const levelDisplay = document.getElementById('level-display');
+    const questionArea = document.getElementById('question-area');
+    const optionsContainer = document.getElementById('options-container');
+    const hintButton = document.getElementById('hint-button');
+    const nextLevelButton = document.getElementById('next-level-button');
+    const messageArea = document.getElementById('message-area');
+    const starRating = document.getElementById('star-rating');
+    const endgameScreen = document.getElementById('endgame-screen');
+    const endgameMessage = document.getElementById('endgame-message');
+    const restartButton = document.getElementById('restart-button');
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const historyList = document.getElementById('history-list');
+    const gameOverRestartButton = document.getElementById('game-over-restart-button');
+
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            loadingScreen.style.opacity = '0';
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                gameContainer.style.display = 'block';
+                initializeGame();
+            }, 1000);
+        }, 2000);
+    });
+
+    function initializeGame() {
+        questions = [];
+        // Create a large, shuffled array of questions
+        const questionPool = [];
+        for (let i = 0; i < baseQuestions.length; i++) {
+            questionPool.push(baseQuestions[i]);
+        }
+        shuffle(questionPool);
+
+        for (let i = 0; i < totalLevels; i++) {
+            const baseQuestion = questionPool[i % questionPool.length];
+            questions.push({
+                ...baseQuestion,
+                originalIndex: i, // Keep track of original index if needed
+                level: i + 1
+            });
+        }
+        
+        loadLevel(0);
+    }
+
+    function loadLevel(levelIndex) {
+        if (levelIndex >= questions.length) {
+            endGame();
+            return;
+        }
+        
+        currentLevelIndex = levelIndex;
+        attempts = 0;
+        hintUsed = false;
+        lockButtons = false;
+
+        const currentQuestion = questions[currentLevelIndex];
+        levelDisplay.innerText = `লেভেল ${currentLevelIndex + 1}/${questions.length}`;
+        questionArea.innerText = currentQuestion.question; // No level number in question text
+        messageArea.innerText = `আপনার সুযোগ বাকি: ${maxAttempts - attempts}`;
+        starRating.innerText = '';
+        
+        hintButton.style.display = 'inline-block';
+        nextLevelButton.style.display = 'none';
+
+        shuffle(currentQuestion.options);
+        renderOptions(currentQuestion.options);
+    }
+
+    function renderOptions(options) {
+        optionsContainer.innerHTML = '';
+        let delay = 0.1;
+        options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.classList.add('option-button');
+            button.innerText = option;
+            button.style.animationDelay = `${delay * (index + 1)}s`;
+            button.addEventListener('click', () => handleAnswer(button, option));
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function handleAnswer(clickedButton, selectedOption) {
+        if (lockButtons) return;
+
+        const currentQuestion = questions[currentLevelIndex];
+        
+        if (selectedOption === currentQuestion.correctAnswer) {
+            clickedButton.classList.add('correct');
+            lockButtons = true;
+            messageArea.innerText = "সঠিক উত্তর! 🎉";
+            updateStars();
+            
+            gameHistory[currentQuestion.level] = starRating.innerText;
+            
+            nextLevelButton.style.display = 'inline-block';
+        } else {
+            clickedButton.classList.add('incorrect');
+            attempts++;
+            if (attempts < maxAttempts) {
+                messageArea.innerText = `ভুল উত্তর। আপনার সুযোগ বакি: ${maxAttempts - attempts}`;
+                setTimeout(() => clickedButton.classList.remove('incorrect'), 500);
+            } else {
+                gameHistory[currentQuestion.level] = '❌'; 
+                gameOver();
+            }
+        }
+    }
+
+    function giveHint() {
+        if (hintUsed) return;
+        messageArea.innerText = `ইঙ্গিত: ${questions[currentLevelIndex].hint}`;
+        hintUsed = true;
+    }
+
+    function updateStars() {
+        let starCount;
+        if (hintUsed) {
+            starCount = 1;
+        } else if (attempts === 0) {
+            starCount = 3;
+        } else if (attempts === 1) {
+            starCount = 2;
+        }
+        starRating.innerText = '⭐'.repeat(starCount);
+    }
+
+    function nextLevel() {
+        loadLevel(currentLevelIndex + 1);
+    }
+
+    function endGame() {
+        gameContainer.style.display = 'none';
+        endgameScreen.style.display = 'block';
+
+        let missedLevels = Object.values(gameHistory).filter(stars => stars !== '⭐⭐⭐').length;
+
+        if (missedLevels === 0) {
+            endgameMessage.innerHTML = "আপনি সব <span style='color: var(--success-color); font-weight: 700;'>১০০০ লেভেল</span> ৩ স্টার নিয়ে সম্পূর্ণ করেছেন। আপনি একজন প্রকৃত ধাঁধাঁ মাস্টার!";
+        } else {
+            endgameMessage.innerHTML = `আপনি ${questions.length}টি লেভেল সম্পূর্ণ করেছেন! তবে <span style='color: var(--accent-color); font-weight: 700;'>${missedLevels}টি লেভেলে</span> আপনার ৩ স্টার নেই। আপনি চাইলে আবার চেষ্টা করতে পারেন।`;
+        }
+    }
+
+    function gameOver() {
+        gameContainer.style.display = 'none';
+        gameOverScreen.style.display = 'block';
+        showHistory();
+    }
+
+    function showHistory() {
+        historyList.innerHTML = '';
+        const levelKeys = Object.keys(gameHistory).map(Number).sort((a,b) => a-b);
+        levelKeys.forEach(level => {
+            const historyItem = document.createElement('li');
+            historyItem.classList.add('history-item');
+            historyItem.innerHTML = `<span>লেভেল ${level}:</span> <span>${gameHistory[level]}</span>`;
+            historyList.appendChild(historyItem);
+        });
+    }
+
+    function restartGame() {
+        gameHistory = {};
+        endgameScreen.style.display = 'none';
+        gameOverScreen.style.display = 'none';
+        gameContainer.style.display = 'block';
+        
+        // Run popunder ad when restarting the game
+        try {
+            // Adsterra Popunder Ad Script
+            const popunderScript = document.createElement('script');
+            popunderScript.type = 'text/javascript';
+            popunderScript.src = '//pl27530854.effectivecpmrate.com/82/0b/a4/820ba4b0dcca54470498f2bfec411ab4.js';
+            document.body.appendChild(popunderScript);
+        } catch (error) {
+            console.log('Error loading popunder ad:', error);
+        }
+        
+        initializeGame(); // Re-initialize to shuffle new questions
+    }
+
+    hintButton.addEventListener('click', giveHint);
+    nextLevelButton.addEventListener('click', nextLevel);
+    restartButton.addEventListener('click', restartGame);
+    gameOverRestartButton.addEventListener('click', restartGame);
+
+</script>
+
+</body>
+</html>
